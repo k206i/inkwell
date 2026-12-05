@@ -6,7 +6,8 @@ import styles from './machineTaskPage.module.scss';
 import actionButton from '@/assets/styles/actionButton.module.scss';
 import AppHeader from '@/components/AppHeader/appHeader.vue';
 import InkLevel from '@/components/InkLevel/inkLevel.vue';
-import GapText from '@/components/GapText/gapText.vue';
+import PaperSheet from '@/components/PaperSheet/paperSheet.vue';
+import WidgetGapPanel from '@/components/Widgets/GapPanel/widgetGapPanel.vue';
 import { getRuleById } from '@/api/getRuleById';
 import type { TRule } from '@/api/getRules';
 import { fillGaps, getGaps, parseGaps, type TGap, type TTextPart } from '@/composables/parseGaps';
@@ -22,7 +23,8 @@ const rule = ref< TRule | null >( null );
 const isLoaded = ref< boolean >( false );
 const deck = ref< number[] >( [] ); // перемешанные номера вопросов
 const position = ref< number >( 0 );
-const attempt = ref< number >( 0 ); // ключ GapText: новый вопрос — новое перемешивание вариантов
+const attempt = ref< number >( 0 ); // ключ листа и панели: новый вопрос — новое перемешивание вариантов
+const active = ref< number >( 0 );
 const drafts = ref< ( string | null )[] >( [] );
 const result = ref< TResult >( 'idle' );
 const earned = ref< number >( 0 );
@@ -38,6 +40,7 @@ const isWeak = computed( (): boolean => rule.value ? ( appStore.ruleHistory[rule
 const dropsPerAnswer = computed( (): number => isWeak.value ? appVars.machine.dropsPerWeakAnswer : appVars.machine.dropsPerAnswer );
 
 const resetQuestion = () => {
+  active.value = 0;
   drafts.value = gaps.value.map( () => null );
   result.value = 'idle';
   attempt.value += 1;
@@ -111,7 +114,21 @@ const onNext = () => {
           <p v-for="( paragraph, index ) in rule.text" :key="index">{{ paragraph }}</p>
         </section>
 
-        <GapText :key="attempt" v-model:drafts="drafts" :text="question" />
+        <PaperSheet
+            :key="attempt"
+            :active="active"
+            :drafts="drafts"
+            :parts="parts"
+            :results="[]"
+            @select="active = $event"
+        />
+
+        <WidgetGapPanel
+            :key="attempt"
+            v-model:active="active"
+            v-model:drafts="drafts"
+            :gaps="gaps"
+        />
 
         <div :class="styles.machineTaskPage__actions">
           <button

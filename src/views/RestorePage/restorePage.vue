@@ -6,13 +6,13 @@ import { useRoute } from 'vue-router';
 import styles from './restorePage.module.scss';
 import actionButton from '@/assets/styles/actionButton.module.scss';
 import AppHeader from '@/components/AppHeader/appHeader.vue';
-import InkLevel from '@/components/InkLevel/inkLevel.vue';
-import GapText, { type TSaePhrase } from '@/components/GapText/gapText.vue';
+import PaperSheet from '@/components/PaperSheet/paperSheet.vue';
+import WidgetGapPanel, { type TSaePhrase } from '@/components/Widgets/GapPanel/widgetGapPanel.vue';
 import WidgetPrintAlert from '@/components/Widgets/Alert/widgetPrintAlert.vue';
 import { getPassageById } from '@/api/getPassageById';
 import type { TPassage } from '@/api/getPassages';
 import { getAuthors, getPassageSource, type TAuthor, type TPassageSource } from '@/api/getAuthors';
-import { getGaps, parseGaps, type TGap, type TGapResult } from '@/composables/parseGaps';
+import { getGaps, parseGaps, type TGap, type TGapResult, type TTextPart } from '@/composables/parseGaps';
 import { declineUnit } from '@/composables/declineUnit';
 import { appStore, archivePassage, recordAnswer, spendInk } from '@/store/appStore';
 
@@ -22,19 +22,21 @@ type TPrintAlert = { text: string, warning?: boolean };
 const route = useRoute();
 const passage = ref< TPassage | null >( null );
 const isLoaded = ref< boolean >( false );
-const gapText = ref< InstanceType< typeof GapText > | null >( null );
-const panel = ref< HTMLElement | null >( null );
+const sheet = ref< InstanceType< typeof PaperSheet > | null >( null );
+const active = ref< number >( 0 );
 const drafts = ref< ( string | null )[] >( [] );
 const results = ref< TGapResult[] >( [] );
 const isPrinting = ref< boolean >( false );
 const status = ref< TStatus >( 'idle' );
 const isTokenEarned = ref< boolean >( false );
-const attempt = ref< number >( 0 ); // ключ GapText: новый лист — курсор и перемешивание заново
+const attempt = ref< number >( 0 ); // ключ листа и панели: новый лист — перемешивание вариантов заново
 const printedGaps: Set< number > = new Set(); // в статистику идёт только первая печать пропуска на листе
 
-const gaps = computed( (): TGap[] => passage.value ? getGaps( parseGaps( passage.value.text )) : [] );
+const parts = computed( (): TTextPart[] => passage.value ? parseGaps( passage.value.text ) : [] );
+const gaps = computed( (): TGap[] => getGaps( parts.value ));
 
 const resetSheet = () => {
+  active.value = 0;
   drafts.value = gaps.value.map( () => null );
   results.value = gaps.value.map( () => null );
   status.value = 'idle';
@@ -63,6 +65,7 @@ onIonViewWillEnter( () => {
   }
 });
 
+const isLocked = computed( (): boolean => isPrinting.value || status.value === 'archived' );
 const hasPrinted = computed( (): boolean => results.value.some( ( result: TGapResult ) => result !== null ));
 const printCost = computed( (): number => results.value.filter( ( result: TGapResult ) => result === null ).length );
 const errorCount = computed( (): number => results.value.filter( ( result: TGapResult ) => result === 'wrong' ).length );
@@ -129,6 +132,14 @@ const isReady = computed( (): boolean => {
     && errorCount.value === 0;
 });
 
+const onSelect = ( index: number ) => {
+  if ( isLocked.value ) {
+    return;
+  }
+
+  active.value = index;
+};
+
 const onPrint = async () => {
   if ( !isReplay.value && appStore.ink < printCost.value ) {
     status.value = 'noInk';
@@ -141,7 +152,7 @@ const onPrint = async () => {
 
   // Каретка проходит всю страницу, а печатает только черновики
   for ( const gap of gaps.value ) {
-    await gapText.value?.moveHeadTo( gap.index );
+    await sheet.value?.moveHeadTo( gap.index );
 
     if ( results.value[gap.index] !== null ) {
       continue;
@@ -160,10 +171,10 @@ const onPrint = async () => {
       recordAnswer( gap.ruleId, result === 'right', true );
     }
 
-    await gapText.value?.strike( result === 'wrong' );
+    await sheet.value?.strike( result === 'wrong' );
   }
 
-  await gapText.value?.parkHead();
+  await sheet.value?.parkHead();
   isPrinting.value = false;
 
   if ( errorCount.value > 0 ) {
@@ -203,25 +214,32 @@ const onPrint = async () => {
                 {{ source?.book?.title }}
               </div>
 
-              <GapText
+              <PaperSheet
                   v-if="missingInk === 0"
-                  ref="gapText"
                   :key="attempt"
-                  v-model:drafts="drafts"
-                  v-model:results="results"
+                  ref="sheet"
+                  :active="isLocked ? -1 : active"
+                  :drafts="drafts"
+                  :parts="parts"
+                  :results="results"
+                  @select="onSelect"
                   carriage
-                  :disabled="isPrinting || status === 'archived'"
-                  :finished="status === 'archived'"
-                  :panel-target="panel"
-                  :phrase="saePhrase"
-                  :text="passage.text"
               />
             </template>
           </div>
         </div>
 
         <div v-if="passage && missingInk === 0" :class="styles.restorePage__panel">
-          <div ref="panel" />
+          <WidgetGapPanel
+              :key="attempt"
+              v-model:active="active"
+              v-model:drafts="drafts"
+              v-model:results="results"
+              :gaps="gaps"
+              :phrase="saePhrase"
+              :disabled="isLocked"
+              :finished="status === 'archived'"
+          />
 
           <div :class="styles.restorePage__actions">
             <template v-if="status === 'archived'">

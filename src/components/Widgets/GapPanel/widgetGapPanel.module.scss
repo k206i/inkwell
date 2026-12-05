@@ -1,18 +1,12 @@
 @use "@/assets/styles/breakpoints";
 
-.gapText {
-  &__panel {
-    position: relative;
-    z-index: var( --ink-z-index-layout );
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var( --ink-size-gap-s );
-
-    @include breakpoints.wide {
-      gap: var( --ink-size-gap-l );
-    }
-  }
+.widgetGapPanel {
+  position: relative;
+  z-index: var( --ink-z-index-layout );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var( --ink-size-gap-s );
 
   &__sae {
     align-self: flex-start;
@@ -52,18 +46,6 @@
     flex-grow: 1;
     gap: var( --ink-size-gap-s );
     min-width: 0;
-  }
-
-  &__progressBar {
-    position: absolute;
-    top: -6px;
-    left: 0;
-    height: 6px;
-    color: var( --ink-color-progress );
-  }
-
-  &__progressBar_finished {
-    color: var( --ink-color-theme );
   }
 
   &__cloud {
@@ -171,5 +153,11 @@
   &__hintTitle {
     margin-top: 0;
     font-size: 18px;
+  }
+
+
+  // Media
+  @include breakpoints.wide {
+    gap: var( --ink-size-gap-l );
   }
 }

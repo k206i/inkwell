@@ -5,7 +5,6 @@ import { computed, ref } from 'vue';
 import styles from './catalogPage.module.scss';
 import listCard from '@/assets/styles/listCard.module.scss';
 import AppHeader from '@/components/AppHeader/appHeader.vue';
-import InkLevel from '@/components/InkLevel/inkLevel.vue';
 import PassageCard, { type TPassageCardState } from '@/components/PassageCard/passageCard.vue';
 import { getPassages, type TPassage } from '@/api/getPassages';
 import { getRules, type TRule } from '@/api/getRules';
@@ -165,7 +164,6 @@ const getState = ( passage: TPassage ): TPassageCardState => {
 
       <ion-accordion-group
           v-else
-          :class="styles.catalogPage__authors"
           :value="openAuthorIds"
           multiple
           @ion-change="onAuthorsChange"
@@ -188,7 +186,6 @@ const getState = ( passage: TPassage ): TPassageCardState => {
 
           <ion-accordion-group
               slot="content"
-              :class="styles.catalogPage__books"
               :value="openBookIds"
               multiple
               @ion-change="onBooksChange"

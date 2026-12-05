@@ -106,7 +106,7 @@ const optionLabel = ( gap: TGap, option: string ): string => {
 </script>
 
 <template>
-  <div :class="[ styles.paperSheet, { [styles.paperSheet_carriage]: props.carriage } ]">
+  <div :class="styles.paperSheet">
     <p :class="styles.paperSheet__text">
       <template v-for="( chunk, index ) in words" :key="index">
         <template v-if="chunk.kind === 'space'">{{ chunk.value }}</template>

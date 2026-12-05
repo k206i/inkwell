@@ -150,13 +150,13 @@ const onPrint = async () => {
   isPrinting.value = true;
   status.value = 'idle';
 
-  // Каретка проходит всю страницу, а печатает только черновики
+  // Каретка ездит только к черновикам, верно напечатанные пропуски пропускает
   for ( const gap of gaps.value ) {
-    await sheet.value?.moveHeadTo( gap.index );
-
     if ( results.value[gap.index] !== null ) {
       continue;
     }
+
+    await sheet.value?.moveHeadTo( gap.index );
 
     const result: TGapResult = drafts.value[gap.index] === gap.answer ? 'right' : 'wrong';
 

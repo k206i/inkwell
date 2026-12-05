@@ -33,7 +33,7 @@ const onResetStatistics = () => {
         Сбросить статистику
       </button>
 
-      <router-link to="/visor" :class="styles.homePage__visorLink">
+      <router-link to="/visor">
         Эмоции визора
       </router-link>
     </div>

@@ -113,8 +113,8 @@
 
   &__inkwell {
     position: absolute;
-    top: calc( 100% + 22px );
-    right: calc( var( --ink-size-side-indent ) + 5px );
+    top: calc( 100% + 24px );
+    right: calc( var( --ink-size-side-indent ) + 4px );
     width: 45px;
   }
 }

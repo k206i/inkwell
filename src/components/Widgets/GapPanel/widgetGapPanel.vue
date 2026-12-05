@@ -12,8 +12,9 @@ import { IonContent, IonIcon, IonModal } from '@ionic/vue';
 import { chevronBack, chevronForward } from 'ionicons/icons';
 import { computed, ref, watch } from 'vue';
 import styles from './widgetGapPanel.module.scss';
+import UiGapOptions from '@/components/Ui/GapOptions/uiGapOptions.vue';
 import VisorEmotion from '@/components/Visor/visorEmotion.vue';
-import { getOptionLabel, type TGap, type TGapResult } from '@/composables/parseGaps';
+import type { TGap, TGapResult } from '@/composables/parseGaps';
 import { shuffle } from '@/composables/shuffle';
 import { getRules, type TRule } from '@/api/getRules';
 
@@ -177,15 +178,11 @@ getRules().then( ( result: TRule[] ) => {
         <ion-icon :icon="chevronBack" />
       </button>
 
-      <div v-if="activeGap" :class="styles.widgetGapPanel__options">
-        <button
-            v-for="option in shuffledOptions[activeGap.index]"
-            :key="option"
-            :class="styles.widgetGapPanel__option"
-            type="button"
-            @click="onChoose( option )"
-        >{{ getOptionLabel( option, activeGap.options ) }}</button>
-      </div>
+      <UiGapOptions
+          v-if="activeGap"
+          :options="shuffledOptions[activeGap.index]"
+          @choose="onChoose"
+      />
 
       <button
           v-if="hasNav"

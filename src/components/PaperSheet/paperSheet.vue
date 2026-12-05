@@ -10,6 +10,7 @@ const props = defineProps<{
   results: TGapResult[],
   active: number,
   carriage?: boolean,
+  screen?: boolean, // экран автомата вместо бумаги
 }>();
 
 const emit = defineEmits<{
@@ -106,7 +107,12 @@ const optionLabel = ( gap: TGap, option: string ): string => {
 </script>
 
 <template>
-  <div :class="styles.paperSheet">
+  <div
+      :class="[
+        styles.paperSheet,
+        props.screen && styles.paperSheet_screen,
+      ]"
+  >
     <p :class="styles.paperSheet__text">
       <template v-for="( chunk, index ) in words" :key="index">
         <template v-if="chunk.kind === 'space'">{{ chunk.value }}</template>

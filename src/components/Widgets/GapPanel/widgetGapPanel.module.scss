@@ -124,32 +124,6 @@
     }
   }
 
-  &__options {
-    display: flex;
-    flex-grow: 1;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var( --ink-size-gap-s );
-  }
-
-  &__option {
-    min-width: var( --ink-input-height-s );
-    min-height: var( --ink-input-height-s );
-    padding: 0 var( --ink-size-gap );
-    font-size: 18px;
-    color: var( --ink-color-paper-font );
-    background: var( --ink-color-paper );
-    border-style: solid;
-    border-color: #8d805c;
-    border-width: 1px 1px 5px;
-    border-radius: var( --ink-size-border-radius-s );
-    transition: var( --ink-transition-border );
-
-    &:active {
-      border-bottom-width: 1px;
-    }
-  }
-
   &__hintTitle {
     margin-top: 0;
     font-size: 18px;

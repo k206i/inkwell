@@ -1,8 +1,43 @@
 .paperSheet {
+  $root: &;
+
   position: relative;
   background: url( '@/assets/img/environment/paper-bg.webp' ) no-repeat 0 0;
   background-size: cover;
   border-radius: var( --ink-size-border-radius-s );
+
+  // Экран автомата: техника будущего, поэтому символы зелёные
+  &_screen {
+    margin-bottom: 24px; // место под подставку
+    background: var( --ink-color-bg );
+    border: 3px solid var( --ink-color-theme-border );
+    border-radius: var( --ink-size-border-radius );
+
+    // Подставка монитора: стойка и основание
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      transform: translateX( -50% );
+    }
+
+    &::before {
+      top: calc( 100% + 3px );
+      width: 40px;
+      height: 13px;
+      border-right: 3px solid var( --ink-color-theme-border );
+      border-left: 3px solid var( --ink-color-theme-border );
+    }
+
+    &::after {
+      top: calc( 100% + 16px );
+      width: 120px;
+      height: 3px;
+      border-radius: 2px;
+      background: var( --ink-color-theme-border );
+    }
+  }
 
   &__text {
     margin: 0;
@@ -11,6 +46,14 @@
     font-size: 19px;
     line-height: 2;
     color: var( --ink-color-paper-font );
+
+    #{$root}_screen & {
+      padding: var( --ink-size-gap-l );
+      font-family: var( --ink-font-screen );
+      font-size: 17px;
+      line-height: 1.8;
+      color: var( --ink-color-visor );
+    }
   }
 
   &__word {
@@ -65,6 +108,34 @@
               inset 0 0 10px var( --ink-color-theme ),
               0 0 10px var( --ink-color-theme );
     }
+
+    // На экране пропуск подчёркнут, как поле ввода
+    #{$root}_screen & {
+      vertical-align: baseline;
+      color: var( --ink-color-visor );
+      border-radius: 0;
+      background: linear-gradient( rgba( var( --ink-color-visor_rgb ), .4 ), rgba( var( --ink-color-visor_rgb ), .4 )) no-repeat center bottom / 100% 2px;
+      box-shadow: none;
+    }
+
+    #{$root}_screen &_letter {
+      opacity: 1;
+    }
+
+    // Курсор: черта под выбранным символом, в пустом пропуске блок. Последним элементом, чтобы базовую линию задавал текст
+    #{$root}_screen &_active::after {
+      content: '';
+      grid-area: 1 / 1;
+      align-self: end;
+      height: 3px;
+      background: var( --ink-color-visor );
+      animation: paperSheetBlink 1s steps( 1 ) infinite;
+    }
+
+    #{$root}_screen &_empty::after {
+      align-self: center;
+      height: 1.1em;
+    }
   }
 
   // Скрытые варианты держат ширину пропуска по самому широкому, чтобы строка не прыгала
@@ -75,5 +146,11 @@
     &_shown {
       visibility: visible;
     }
+  }
+}
+
+@keyframes paperSheetBlink {
+  50% {
+    opacity: 0;
   }
 }

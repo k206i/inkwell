@@ -5,9 +5,8 @@ import { useRoute } from 'vue-router';
 import styles from './machineTaskPage.module.scss';
 import actionButton from '@/assets/styles/actionButton.module.scss';
 import AppHeader from '@/components/AppHeader/appHeader.vue';
-import InkLevel from '@/components/InkLevel/inkLevel.vue';
 import PaperSheet from '@/components/PaperSheet/paperSheet.vue';
-import WidgetGapPanel from '@/components/Widgets/GapPanel/widgetGapPanel.vue';
+import UiGapOptions from '@/components/Ui/GapOptions/uiGapOptions.vue';
 import { getRuleById } from '@/api/getRuleById';
 import type { TRule } from '@/api/getRules';
 import { fillGaps, getGaps, parseGaps, type TGap, type TTextPart } from '@/composables/parseGaps';
@@ -23,7 +22,7 @@ const rule = ref< TRule | null >( null );
 const isLoaded = ref< boolean >( false );
 const deck = ref< number[] >( [] ); // перемешанные номера вопросов
 const position = ref< number >( 0 );
-const attempt = ref< number >( 0 ); // ключ листа и панели: новый вопрос — новое перемешивание вариантов
+const attempt = ref< number >( 0 ); // ключ экрана: новый вопрос рисуется заново
 const active = ref< number >( 0 );
 const drafts = ref< ( string | null )[] >( [] );
 const result = ref< TResult >( 'idle' );
@@ -33,7 +32,8 @@ const question = computed( (): string => rule.value?.questions[deck.value[positi
 const parts = computed( (): TTextPart[] => parseGaps( question.value ));
 const gaps = computed( (): TGap[] => getGaps( parts.value ));
 const answerText = computed( (): string => fillGaps( parts.value, gaps.value.map( ( gap: TGap ) => gap.answer )));
-const isFilled = computed( (): boolean => drafts.value.length > 0 && drafts.value.every( ( draft: string | null ) => draft !== null ));
+const shuffledOptions = computed( (): string[][] => gaps.value.map( ( gap: TGap ) => shuffle( gap.options )));
+const activeGap = computed( (): TGap | null => result.value === 'idle' ? gaps.value[active.value] ?? null : null );
 
 // Слабое правило: есть ошибки среди последних попыток в реставрации
 const isWeak = computed( (): boolean => rule.value ? ( appStore.ruleHistory[rule.value.id] ?? [] ).includes( false ) : false );
@@ -83,6 +83,24 @@ const onAnswer = () => {
   result.value = 'right';
 };
 
+const onSelect = ( index: number ) => {
+  if ( result.value !== 'idle' ) {
+    return;
+  }
+
+  active.value = index;
+};
+
+// Ответ проверяется сразу, как только заполнен последний пропуск
+const onChoose = ( option: string ) => {
+  drafts.value = drafts.value.map( ( draft: string | null, index: number ) => index === active.value ? option : draft );
+  active.value = drafts.value.findIndex( ( draft: string | null ) => draft === null );
+
+  if ( active.value === -1 ) {
+    onAnswer();
+  }
+};
+
 const onNext = () => {
   if ( position.value + 1 < deck.value.length ) {
     position.value += 1;
@@ -99,49 +117,43 @@ const onNext = () => {
   <ion-page>
     <AppHeader page-name="Автомат чернил" />
 
-    <ion-content :fullscreen="true" class="ion-padding">
-      <p v-if="isLoaded && !rule">Задание не найдено.</p>
+    <ion-content :fullscreen="true" :scroll-y="false">
+      <div :class="styles.machineTaskPage">
+        <div :class="styles.machineTaskPage__text">
+          <div :class="styles.machineTaskPage__column">
+            <p v-if="isLoaded && !rule">Задание не найдено.</p>
 
-      <template v-if="rule">
-        <InkLevel :class="styles.machineTaskPage__ink" />
+            <template v-if="rule">
+              <p :class="styles.machineTaskPage__reward">
+                За верный ответ {{ dropsPerAnswer }} {{ declineUnit( dropsPerAnswer, 'drop' ) }}<template v-if="isWeak">: это правило сейчас в числе слабых</template>
+              </p>
 
-        <p :class="styles.machineTaskPage__reward">
-          За верный ответ {{ dropsPerAnswer }} {{ declineUnit( dropsPerAnswer, 'drop' ) }}<template v-if="isWeak">: это правило сейчас в числе слабых</template>
-        </p>
+              <section :class="styles.machineTaskPage__rule">
+                <h2 :class="styles.machineTaskPage__title">{{ rule.title }}</h2>
+                <p v-for="( paragraph, index ) in rule.text" :key="index">{{ paragraph }}</p>
+              </section>
 
-        <section :class="styles.machineTaskPage__rule">
-          <h2 :class="styles.machineTaskPage__title">{{ rule.title }}</h2>
-          <p v-for="( paragraph, index ) in rule.text" :key="index">{{ paragraph }}</p>
-        </section>
+              <PaperSheet
+                  :key="attempt"
+                  :active="active"
+                  :drafts="drafts"
+                  :parts="parts"
+                  :results="[]"
+                  @select="onSelect"
+                  screen
+              />
+            </template>
+          </div>
+        </div>
 
-        <PaperSheet
-            :key="attempt"
-            :active="active"
-            :drafts="drafts"
-            :parts="parts"
-            :results="[]"
-            @select="active = $event"
-        />
+        <div v-if="rule" :class="styles.machineTaskPage__panel">
+          <UiGapOptions
+              v-if="activeGap"
+              :options="shuffledOptions[activeGap.index]"
+              @choose="onChoose"
+          />
 
-        <WidgetGapPanel
-            :key="attempt"
-            v-model:active="active"
-            v-model:drafts="drafts"
-            :gaps="gaps"
-        />
-
-        <div :class="styles.machineTaskPage__actions">
-          <button
-              v-if="result === 'idle'"
-              :class="actionButton.actionButton"
-              :disabled="!isFilled"
-              type="button"
-              @click="onAnswer"
-          >
-            Ответить
-          </button>
-
-          <template v-else>
+          <div v-if="result !== 'idle'" :class="styles.machineTaskPage__actions">
             <p v-if="result === 'right'" :class="styles.machineTaskPage__result">
               Верно!
               <template v-if="earned > 0">+{{ earned }} {{ declineUnit( earned, 'drop' ) }}</template>
@@ -149,16 +161,23 @@ const onNext = () => {
             </p>
 
             <p v-else :class="styles.machineTaskPage__result">
-              Неверно. Правильно: {{ answerText }}
-              <router-link :to="`/rules/${ rule.id }`">Перечитать правило</router-link>
+              Неверно.<br />
+              Правильно: {{ answerText }}
             </p>
 
-            <button :class="actionButton.actionButton" type="button" @click="onNext">
+            <button
+                :class="[
+                  actionButton.actionButton,
+                  styles.machineTaskPage__button,
+                ]"
+                type="button"
+                @click="onNext"
+            >
               Дальше
             </button>
-          </template>
+          </div>
         </div>
-      </template>
+      </div>
     </ion-content>
   </ion-page>
 </template>
